@@ -13,3 +13,6 @@ O site está organizado em HTML, CSS e JavaScript puro.
 - `js/main.js`: navegação, idiomas, portfólio, formulário e políticas.
 - `js/cookies.js`: consentimento de cookies e carregamento condicionado do GA4.
 - `assets/images/`: imagens separadas por marca, clientes, ícones, portfólio e secções.
+
+## Ajuste visual — verbos IZE
+A secção de verbos da marca recebeu maior destaque tipográfico nos sufixos `ize`, com a cor oficial `#FF8507`, e redução dos espaçamentos verticais no desktop, tablet e telemóvel. Os quatro verbos, ícones e conteúdos foram preservados.

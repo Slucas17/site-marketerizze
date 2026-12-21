@@ -237,10 +237,17 @@ function setLanguage(lang) {
     set(".page-contact .two>div p", t.contactDesc);
     document.querySelectorAll("#contactForm > label").forEach((label, i) => { const text = [...label.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.textContent.trim()); if (text)
         text.textContent = t.formLabels[i] + " "; });
+    const countryCodeSelect = document.querySelector('[name="codigo_pais"]');
+    if (countryCodeSelect) {
+        countryCodeSelect.setAttribute("aria-label", lang === "en" ? "Country calling code" : "Código do país");
+        // Atualiza o seletor personalizado a partir dos dados originais de cada país.
+        // Não altera o texto das options do select nativo: isso evita rótulos duplicados.
+        if (typeof renderCountryPicker === "function") renderCountryPicker();
+    }
     const select = document.querySelector('[name="servico"]');
     if (select)
         select.innerHTML = t.formOptions.map((x, i) => `<option value="${i === 0 ? "" : x}">${x}</option>`).join("");
-    const submit = document.querySelector("#contactForm button");
+    const submit = document.querySelector("#contactForm button[type=\"submit\"]");
     if (submit)
         submit.textContent = t.submit;
     const consentCopy = document.querySelector("[data-consent-copy]");
@@ -254,6 +261,114 @@ function setLanguage(lang) {
     catch (e) { }
 }
 languageButtons.forEach(b => b.addEventListener("click", () => setLanguage(b.dataset.lang)));
+
+// Seletor internacional personalizado.
+// A lista apresenta bandeira + nome completo + indicativo; o campo fechado
+// apresenta apenas o indicativo. O select original permanece como fonte do valor
+// enviado pelo formulário, mas não desenha a sua própria lista nativa.
+const countryCodeSelect = document.querySelector('[name="codigo_pais"]');
+let countryPickerRoot = null;
+let countryPickerTrigger = null;
+let countryPickerMenu = null;
+
+function getCountryOptionLabel(option) {
+    const language = document.documentElement.lang?.toLowerCase().startsWith("en") ? "en" : "pt";
+    const countryName = language === "en" ? option.dataset.labelEn : option.dataset.labelPt;
+    const flag = option.dataset.flag || "🌐";
+    return { flag, countryName };
+}
+
+function closeCountryPicker() {
+    if (!countryPickerMenu || !countryPickerTrigger) return;
+    countryPickerMenu.hidden = true;
+    countryPickerTrigger.setAttribute("aria-expanded", "false");
+}
+
+function renderCountryPicker() {
+    if (!countryCodeSelect) return;
+
+    if (!countryPickerRoot) {
+        countryPickerRoot = document.createElement("div");
+        countryPickerRoot.className = "country-picker";
+        countryPickerTrigger = document.createElement("button");
+        countryPickerTrigger.type = "button";
+        countryPickerTrigger.className = "country-picker-trigger";
+        countryPickerTrigger.setAttribute("aria-haspopup", "listbox");
+        countryPickerTrigger.setAttribute("aria-expanded", "false");
+        countryPickerMenu = document.createElement("div");
+        countryPickerMenu.className = "country-picker-menu";
+        countryPickerMenu.setAttribute("role", "listbox");
+        countryPickerMenu.hidden = true;
+        countryPickerRoot.append(countryPickerTrigger, countryPickerMenu);
+        countryCodeSelect.insertAdjacentElement("afterend", countryPickerRoot);
+
+        countryPickerTrigger.addEventListener("click", () => {
+            const willOpen = countryPickerMenu.hidden;
+            countryPickerMenu.hidden = !willOpen;
+            countryPickerTrigger.setAttribute("aria-expanded", String(willOpen));
+            if (willOpen) {
+                const selected = countryPickerMenu.querySelector('[aria-selected="true"]');
+                selected?.scrollIntoView({ block: "nearest" });
+            }
+        });
+        countryPickerTrigger.addEventListener("keydown", event => {
+            if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                countryPickerMenu.hidden = false;
+                countryPickerTrigger.setAttribute("aria-expanded", "true");
+                countryPickerMenu.querySelector('[aria-selected="true"]')?.focus();
+            }
+        });
+        countryPickerMenu.addEventListener("keydown", event => {
+            const items = [...countryPickerMenu.querySelectorAll("[role=option]")];
+            const current = items.indexOf(document.activeElement);
+            if (event.key === "Escape") {
+                closeCountryPicker();
+                countryPickerTrigger.focus();
+            } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                const delta = event.key === "ArrowDown" ? 1 : -1;
+                items[Math.max(0, Math.min(items.length - 1, current + delta))]?.focus();
+            }
+        });
+        document.addEventListener("click", event => {
+            if (countryPickerRoot && !countryPickerRoot.contains(event.target)) closeCountryPicker();
+        });
+    }
+
+    countryPickerTrigger.textContent = countryCodeSelect.value || "+351";
+    countryPickerTrigger.setAttribute("aria-label", document.documentElement.lang?.toLowerCase().startsWith("en") ? `Country calling code ${countryCodeSelect.value}` : `Indicativo ${countryCodeSelect.value}`);
+    countryPickerMenu.replaceChildren();
+
+    countryCodeSelect.querySelectorAll("option[data-label-pt]").forEach(option => {
+        if (!option.dataset.flag) {
+            const match = option.textContent.trim().match(/^[^\s]+/);
+            option.dataset.flag = match ? match[0] : "🌐";
+        }
+        const { flag, countryName } = getCountryOptionLabel(option);
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "country-picker-option";
+        item.setAttribute("role", "option");
+        item.setAttribute("aria-selected", String(option.value === countryCodeSelect.value));
+        item.textContent = `${flag} ${countryName} (${option.value})`;
+        item.addEventListener("click", () => {
+            countryCodeSelect.value = option.value;
+            countryCodeSelect.dispatchEvent(new Event("change", { bubbles: true }));
+            renderCountryPicker();
+            closeCountryPicker();
+            countryPickerTrigger.focus();
+        });
+        countryPickerMenu.append(item);
+    });
+}
+
+if (countryCodeSelect) {
+    countryCodeSelect.setAttribute("tabindex", "-1");
+    countryCodeSelect.setAttribute("aria-hidden", "true");
+    countryCodeSelect.addEventListener("change", renderCountryPicker);
+    renderCountryPicker();
+}
 const initial = location.hash.slice(1) || "home";
 showView(initial, false);
 let saved = "pt-BR";
@@ -428,7 +543,9 @@ document.querySelector("#contactForm")?.addEventListener("submit", async (e) => 
         nome: String(d.get("nome") || "").trim(),
         empresa: String(d.get("empresa") || "").trim(),
         email: String(d.get("email") || "").trim(),
-        telefone: String(d.get("telefone") || "").trim() || null,
+        telefone: String(d.get("telefone") || "").trim()
+            ? `${String(d.get("codigo_pais") || "+351").trim()} ${String(d.get("telefone") || "").trim()}`
+            : null,
         servico: String(d.get("servico") || "").trim(),
         mensagem: String(d.get("mensagem") || "").trim() || null
     };
