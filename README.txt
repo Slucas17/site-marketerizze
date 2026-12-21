@@ -66,3 +66,17 @@ Esta atualização liga o formulário à base de dados. O painel privado e as es
 
 CORREÇÃO VISUAL DO FORMULÁRIO
 Foi corrigida a cor do texto digitado nos campos do formulário para garantir contraste com o fundo branco. Texto preto, placeholder cinza e foco laranja.
+
+
+ATUALIZAÇÃO DE IDENTIDADE VISUAL — DEZEMBRO 2026
+- Logótipo oficial aplicado no cabeçalho e rodapé em laranja #FF8507, a partir dos ficheiros de marca fornecidos.
+- Símbolo da marca aplicado como favicon.
+- Botão principal do cabeçalho e CTA da Home ajustados para laranja #FF8507.
+- Removidos os caracteres decorativos de seta dos textos e botões.
+- Ícones vetoriais SVG incluídos para Estratégia, Comunicação (smartphone), Imagem e Resultados.
+- As quatro áreas aparecem na Home e na página Soluções.
+- Página Soluções passa a incluir o eixo Resultados: análise de desempenho, indicadores, relatórios, otimização e recomendações.
+- Etapas do processo atualizadas para Diagnóstico, Planeamento, Desenvolvimento, Execução e acompanhamento.
+
+NOTA SOBRE A IMAGEM HERO
+O ZIP recebido não continha o ficheiro fotográfico hero-home.jpg. A estrutura continua preparada para o receber em assets/hero-home.jpg. A imagem de fundo criada anteriormente deve ser adicionada a essa pasta com esse nome para aparecer na Home.
